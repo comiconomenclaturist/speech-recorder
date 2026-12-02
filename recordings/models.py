@@ -46,7 +46,7 @@ class Speaker(models.Model):
     @property
     def recorded(self):
         try:
-            return self.project.script.recprompts.filter(recording__gt="").exists()
+            return self.project.script.used
         except:
             return False
 
@@ -306,6 +306,10 @@ class Script(models.Model):
 
     def get_iso_string(self):
         return f"{self.get_language_display().upper()}_2_{self.language}"
+
+    @property
+    def used(self):
+        return self.recprompts.filter(Q(recording__gt="") | Q(deleted=True)).exists()
 
 
 class RecPrompt(models.Model):

@@ -20,17 +20,15 @@ import io
 
 class ProjectPermissionMixin:
     def _check_recordings(self, obj, default):
-        q = Q(recording__gt="") | Q(deleted=True)
-
         if obj:
-            if obj.__class__ == RecPrompt and (obj.recording or obj.deleted):
+            if isinstance(obj, RecPrompt) and (obj.recording or obj.deleted):
                 return False
-            elif obj.__class__ == Project and obj.script:
-                if obj.script.recprompts.filter(q).exists():
+            elif isinstance(obj, Project) and obj.script:
+                if obj.script.used:
                     return False
-            elif obj.__class__ in (Speaker, Script) and hasattr(obj, "project"):
+            elif isinstance(obj, (Speaker, Script)) and hasattr(obj, "project"):
                 if obj.project.script:
-                    if obj.project.script.recprompts.filter(q).exists():
+                    if obj.project.script.used:
                         return False
         return default
 
@@ -84,7 +82,7 @@ class RecPromptInline(RecordingMixin, admin.TabularInline):
 @admin.register(Script)
 class ScriptAdmin(OtherPermissionMixin, admin.ModelAdmin):
     def recorded(self, obj=None):
-        if obj and obj.recprompts.filter(recording__gt=""):
+        if obj and obj.used:
             return True
         return False
 
@@ -261,7 +259,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
     )
 
     def get_readonly_fields(self, request, obj=None):
-        if obj and obj.script and obj.script.recprompts.filter(recording__gt=""):
+        if obj and obj.script and obj.script.used:
             return [f for f in self.fields if f != "release_form"]
         return super().get_readonly_fields(request, obj)
 
