@@ -133,17 +133,15 @@ class StatusFilter(admin.SimpleListFilter):
         ]
 
     def queryset(self, request, queryset):
+        recorded = Q(recprompts__recording__gt="") | Q(recprompts__deleted=True)
+
         if self.value():
             if self.value() == "0":
                 return queryset.filter(project__isnull=True)
             elif self.value() == "1":
-                return queryset.filter(project__isnull=False).exclude(
-                    recprompts__recording__gt=""
-                )
+                return queryset.filter(project__isnull=False).exclude(recorded)
             elif self.value() == "2":
-                return queryset.filter(
-                    project__isnull=False, recprompts__recording__gt=""
-                ).distinct()
+                return queryset.filter(Q(project__isnull=False) & (recorded)).distinct()
         return queryset
 
 
