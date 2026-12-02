@@ -20,10 +20,10 @@ import io
 
 class ProjectPermissionMixin:
     def _check_recordings(self, obj, default):
-        q = Q(recording__gt="")
+        q = Q(recording__gt="") | Q(deleted=True)
 
         if obj:
-            if obj.__class__ == RecPrompt and obj.recording:
+            if obj.__class__ == RecPrompt and (obj.recording or obj.deleted):
                 return False
             elif obj.__class__ == Project and obj.script:
                 if obj.script.recprompts.filter(q).exists():
