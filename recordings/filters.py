@@ -86,10 +86,12 @@ class RecordedFilter(admin.SimpleListFilter):
         ]
 
     def queryset(self, request, queryset):
+        q = Q(recording__gt="") | Q(deleted=True)
+
         if self.value() == "true":
-            return queryset.filter(recording__gt="")
+            return queryset.filter(q)
         if self.value() == "false":
-            return queryset.filter(Q(recording__isnull=True) | Q(recording=""))
+            return queryset.exclude(q)
 
 
 class SpeakerRecordedFilter(admin.SimpleListFilter):
@@ -103,22 +105,24 @@ class SpeakerRecordedFilter(admin.SimpleListFilter):
         ]
 
     def queryset(self, request, queryset):
+        q = Q(project__script__recprompts__recording__gt="") | Q(
+            project__script__recprompts__deleted=True
+        )
         if self.value() == "true":
-            return queryset.filter(
-                project__script__recprompts__recording__gt=""
-            ).distinct()
+            return queryset.filter(q).distinct()
         if self.value() == "false":
-            return queryset.exclude(
-                project__script__recprompts__recording__gt=""
-            ).distinct()
+            return queryset.exclude(q).distinct()
 
 
 class ProjectRecordedFilter(SpeakerRecordedFilter):
     def queryset(self, request, queryset):
+        q = Q(script__recprompts__recording__gt="") | Q(
+            script__recprompts__deleted=True
+        )
         if self.value() == "true":
-            return queryset.filter(script__recprompts__recording__gt="").distinct()
+            return queryset.filter(q).distinct()
         if self.value() == "false":
-            return queryset.exclude(script__recprompts__recording__gt="").distinct()
+            return queryset.exclude(q).distinct()
 
 
 class StatusFilter(admin.SimpleListFilter):
@@ -133,15 +137,15 @@ class StatusFilter(admin.SimpleListFilter):
         ]
 
     def queryset(self, request, queryset):
-        recorded = Q(recprompts__recording__gt="") | Q(recprompts__deleted=True)
+        q = Q(recprompts__recording__gt="") | Q(recprompts__deleted=True)
 
         if self.value():
             if self.value() == "0":
                 return queryset.filter(project__isnull=True)
             elif self.value() == "1":
-                return queryset.filter(project__isnull=False).exclude(recorded)
+                return queryset.filter(project__isnull=False).exclude(q)
             elif self.value() == "2":
-                return queryset.filter(Q(project__isnull=False) & (recorded)).distinct()
+                return queryset.filter(Q(project__isnull=False) & (q)).distinct()
         return queryset
 
 
