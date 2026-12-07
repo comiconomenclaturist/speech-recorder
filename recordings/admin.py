@@ -224,7 +224,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
         return ", ".join(s.name for s in obj.speakers.all())
 
     def project_zip(self, obj):
-        if obj and obj.script:
+        if obj:
             return format_html(f'<a href="download/{obj.pk}/">Download</a>')
 
     def booking(self, obj):

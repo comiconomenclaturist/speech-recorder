@@ -59,6 +59,12 @@ class ScriptsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = ScriptSerializer
     renderer_classes = (ScriptXMLRenderer,)
 
+    def retrieve(self, request, *args, **kwargs):
+        pk = kwargs.get(self.lookup_url_kwarg or self.lookup_field)
+        if str(pk) == "0":
+            return Response(placeholder_script_data())
+        return super().retrieve(request, *args, **kwargs)
+
 
 class CreateProjectView(generics.CreateAPIView):
     permission_classes = [TypeFormPermission | CalendlyPermission]

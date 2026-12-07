@@ -148,6 +148,23 @@ class RecordingSerializer(serializers.ModelSerializer):
         return value
 
 
+def placeholder_script_data():
+    return {
+        "script": {
+            "attrs": {"id": "0"},
+            "recordingscript": {
+                "section": {
+                    "attrs": {"name": "placeholder"},
+                    "recording": {
+                        "attrs": {"itemcode": "item0000"},
+                        "recprompt": {"mediaitem": None},
+                    },
+                }
+            },
+        }
+    }
+
+
 class ScriptSerializer(serializers.ModelSerializer):
     script = serializers.SerializerMethodField()
 
