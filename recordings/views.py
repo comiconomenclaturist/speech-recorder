@@ -160,7 +160,7 @@ class CalendlyWebhookView(generics.CreateAPIView):
             elif event == "invitee.canceled":
                 if not project.script or not project.script.used:
                     project = Project.objects.get(
-                        session__lower=payload["scheduled_event"]["start_time"]
+                        session__startswith=payload["scheduled_event"]["start_time"]
                     )
                     project.speakers.filter(
                         name=payload["name"], email=payload["email"]
