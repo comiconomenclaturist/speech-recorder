@@ -159,9 +159,6 @@ class CalendlyWebhookView(generics.CreateAPIView):
 
             elif event == "invitee.canceled":
                 if not project.script or not project.script.used:
-                    project = Project.objects.get(
-                        session__startswith=payload["scheduled_event"]["start_time"]
-                    )
                     project.speakers.filter(
                         name=payload["name"], email=payload["email"]
                     ).delete()
@@ -174,16 +171,13 @@ class CalendlyWebhookView(generics.CreateAPIView):
                         project.speakers.update(is_primary=True)
 
             elif event == "invitee_no_show.created":
-                if project.script:
-                    if not project.script.used:
-                        project.no_show = True
-                        project.script = None
-                    else:
-                        raise Exception(
-                            "Can't mark a project as no_show if there are recordings"
-                        )
-                else:
+                if not project.script or not project.script.used:
                     project.no_show = True
+                    project.script = None
+                else:
+                    raise Exception(
+                        "Can't mark a project as no_show if there are recordings"
+                    )
                 project.save()
 
         return Response({}, status=200)
