@@ -130,7 +130,9 @@ class CalendlyWebhookView(generics.CreateAPIView):
     permission_classes = [CalendlyPermission]
 
     @csrf_exempt
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
+
         event = request.data["event"]
         payload = request.data["payload"]
 
@@ -156,9 +158,10 @@ class CalendlyWebhookView(generics.CreateAPIView):
                 project.save()
 
             elif event == "invitee.canceled":
-                if not project.script.used:
-                    project.delete()
-                    project.speaker.delete()
+                if not project.script or not project.script.used:
+                    print(payload)
+                    # project.speaker.delete()
+                    # project.delete()
 
             elif event == "invitee_no_show.created":
                 if project.script:
