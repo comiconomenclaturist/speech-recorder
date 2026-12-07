@@ -77,6 +77,11 @@ class Speaker(models.Model):
         if self.project:
             return f"/api/speakers/{self.project.pk}/"
 
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        self.name = " ".join(self.name.split())
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
