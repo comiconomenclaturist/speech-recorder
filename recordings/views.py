@@ -170,6 +170,8 @@ class CalendlyWebhookView(generics.CreateAPIView):
                             project.script = None
                             project.save()
                         project.delete()
+                    else:
+                        project.speakers.update(is_primary=True)
 
             elif event == "invitee_no_show.created":
                 if project.script:
