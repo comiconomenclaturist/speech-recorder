@@ -85,11 +85,9 @@ class SpeakerXMLRenderer(CustomXMLRenderer):
         xml = XMLGenerator(stream, self.charset)
         xml.startDocument()
         xml.startElement("speakers", {})
-        xml.startElement("speakers", {})
 
         self._to_xml(xml, data)
 
-        xml.endElement("speakers")
         xml.endElement("speakers")
         xml.endDocument()
         return stream.getvalue()

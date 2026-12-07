@@ -146,7 +146,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
         script_view = ScriptsViewSet.as_view({"get": "retrieve"})
 
         project_xml = project_view(*args, **kwargs).render()
-        speaker_xml = speaker_view(*args, **{"pk": project.speaker.pk}).render()
+        speaker_xml = speaker_view(*args, **{"pk": project.pk}).render()
         script_xml = script_view(*args, **{"pk": project.script.pk}).render()
         dtd_file = os.path.join(settings.STATIC_ROOT, "SpeechRecPrompts_4.dtd")
 
