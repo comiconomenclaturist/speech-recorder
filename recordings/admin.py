@@ -26,7 +26,7 @@ class ProjectPermissionMixin:
             elif isinstance(obj, Project) and obj.script:
                 if obj.script.used:
                     return False
-            elif isinstance(obj, (Speaker, Script)) and hasattr(obj, "project"):
+            elif isinstance(obj, (Speaker, Script)) and getattr(obj, "project", None):
                 if obj.project.script:
                     if obj.project.script.used:
                         return False
@@ -90,7 +90,7 @@ class ScriptAdmin(OtherPermissionMixin, admin.ModelAdmin):
 
     inlines = (RecPromptInline,)
     list_display = ("__str__", "project", "recorded")
-    search_fields = ("project__speaker__name", "project__speaker__email")
+    search_fields = ("project__speakers__name", "project__speakers__email")
     list_filter = (StatusFilter, LanguageFilter)
 
     def get_search_results(self, request, queryset, search_term):
@@ -113,9 +113,7 @@ class ScriptAdmin(OtherPermissionMixin, admin.ModelAdmin):
             if url.path.startswith("/admin/recordings/project/"):
                 qs = qs.filter(project__isnull=True)
 
-        return qs.select_related("project", "project__speaker").only(
-            "project__session", "project__speaker__name"
-        )
+        return qs.select_related("project")
 
 
 def current_month():
@@ -123,11 +121,22 @@ def current_month():
     return this_month.combine(this_month, datetime.time())
 
 
+class SpeakerInline(OtherPermissionMixin, admin.TabularInline):
+    model = Speaker
+    max_num = 2
+    fields = ("name", "dateOfBirth", "sex", "email", "is_primary")
+
+    def has_add_permission(self, request, obj=None):
+        default = super().has_add_permission(request, obj)
+        return self._check_recordings(obj, default)
+
+
 @admin.register(Project)
 class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
     model = Project
     form = ProjectAdminForm
     change_list_template = "admin/recordings/project/change_list.html"
+    inlines = (SpeakerInline,)
 
     def download(self, *args, **kwargs):
         project = Project.objects.get(pk=kwargs.get("pk"))
@@ -208,9 +217,11 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
-        return qs.select_related("speaker", "script").only(
-            "session", "speaker__name", "script"
-        )
+        return qs.select_related("script").prefetch_related("speakers")
+
+    @admin.display(description="Speakers")
+    def speaker_names(self, obj):
+        return ", ".join(s.name for s in obj.speakers.all())
 
     def project_zip(self, obj):
         if obj and obj.script:
@@ -225,7 +236,6 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
     fields = (
         "session",
         "private",
-        "speaker",
         "script",
         "RecordingConfiguration",
         "recordingMixerName",
@@ -236,10 +246,17 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
         "soundcard",
         "archive",
     )
-    raw_id_fields = ("script", "speaker")
+    raw_id_fields = ("script",)
     readonly_fields = ("archive",)
-    search_fields = ("speaker__name", "speaker__email")
-    list_display = ("booking", "speaker", "script", "project_zip", "no_show", "private")
+    search_fields = ("speakers__name", "speakers__email")
+    list_display = (
+        "booking",
+        "speaker_names",
+        "script",
+        "project_zip",
+        "no_show",
+        "private",
+    )
     ordering = ("-session__startswith",)
     list_filter = (
         UpcomingFilter,
@@ -272,7 +289,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
 @admin.register(Speaker)
 class SpeakerAdmin(OtherPermissionMixin, admin.ModelAdmin):
     def booking(self, obj):
-        if obj:
+        if obj and obj.project:
             return obj.project.session.lower
 
     booking.admin_order_field = "project__session__startswith"
@@ -340,7 +357,7 @@ class SpeakerAdmin(OtherPermissionMixin, admin.ModelAdmin):
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
-        return qs.select_related("project").only("name", "sex", "email")
+        return qs.select_related("project").only("project", "name", "sex", "email")
 
 
 class MixerNameAdmin(admin.ModelAdmin):

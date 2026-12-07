@@ -30,6 +30,29 @@ class Speaker(models.Model):
     code = models.CharField(max_length=64, default="", blank=True)
     accent = models.CharField(max_length=64, default="", blank=True)
 
+    project = models.ForeignKey(
+        "Project",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="speakers",
+    )
+    is_primary = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=Q(is_primary=True),
+                name="one_primary_speaker_per_project",
+            ),
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=Q(is_primary=False),
+                name="one_secondary_speaker_per_project",
+            ),
+        ]
+
     @property
     def age(self):
         """
@@ -214,9 +237,8 @@ def upload_path(instance, filename):
 class Project(models.Model):
     session = DateTimeRangeField()
     private = models.BooleanField(default=False)
-    speaker = models.OneToOneField(Speaker, on_delete=models.PROTECT)
     script = models.OneToOneField(
-        "recordings.Script", null=True, on_delete=models.PROTECT
+        "recordings.Script", null=True, blank=True, on_delete=models.PROTECT
     )
     RecordingConfiguration = models.ForeignKey(
         RecordingConfig,
@@ -285,9 +307,9 @@ class Project(models.Model):
         return self.__str__().replace(":", "-")
 
     def __str__(self):
-        if self.session and self.speaker:
+        if self.session and self.speakers.exists():
             dt = localtime(self.session.lower)
-            return f"{dt.strftime('%Y-%m-%d %H:%M')} - {self.speaker}"
+            return f"{dt.strftime('%Y-%m-%d %H:%M')} - {self.speakers.first()}"
         return super().__str__()
 
 

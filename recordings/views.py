@@ -61,75 +61,57 @@ class CreateProjectView(generics.CreateAPIView):
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         data = request.data
-        project = Project()
-        speaker = Speaker()
 
-        if data.get("event") == "invitee.created":
-            payload = data["payload"]
-            event = payload["scheduled_event"]
+        if data.get("event") != "invitee.created":
+            return Response(status=200)
 
-            path = urlparse(event["event_type"]).path
-            pk = path.split("/")[-1]
-            calendly_form = CalendlyForm.objects.filter(pk=pk)
+        payload = data["payload"]
+        event = payload["scheduled_event"]
 
-            if calendly_form:
-                calendly_form = calendly_form.get()
+        pk = urlparse(event["event_type"]).path.split("/")[-1]
+        calendly_form = CalendlyForm.objects.filter(pk=pk).first()
 
-                if not payload["rescheduled"]:
-                    for answer in payload["questions_and_answers"]:
-                        if answer["question"] == "Gender":
-                            speaker.sex = answer["answer"][0]
-                        elif answer["question"] == "Date of Birth (DD/MM/YYYY)":
-                            speaker.dateOfBirth = parse(answer["answer"], dayfirst=True)
-                        elif answer["question"] == "Accent":
-                            speaker.accent = answer["answer"]
+        if calendly_form is None or payload["rescheduled"]:
+            return Response(status=200)
 
-                    speaker.name = " ".join(payload["name"].split())
-                    speaker.email = payload["email"]
+        speaker = Speaker(
+            name=" ".join(payload["name"].split()),
+            email=payload["email"],
+        )
+        for answer in payload["questions_and_answers"]:
+            if answer["question"] == "Gender":
+                speaker.sex = answer["answer"][0]
+            elif answer["question"] == "Date of birth (DD/MM/YYYY)":
+                speaker.dateOfBirth = parse(answer["answer"], dayfirst=True)
+            elif answer["question"] == "Accent":
+                speaker.accent = answer["answer"]
 
-                    project.session = DateTimeTZRange(
-                        event["start_time"], event["end_time"]
-                    )
-                    project.private = calendly_form.private
+        project, _ = Project.objects.get_or_create(
+            session=DateTimeTZRange(event["start_time"], event["end_time"]),
+            private=calendly_form.private,
+        )
+        # lock the project row so concurrent webhooks can't both claim a slot
+        project = Project.objects.select_for_update().get(pk=project.pk)
 
-        elif data.get("event_type") == "form_response":
+        taken = set(project.speakers.values_list("is_primary", flat=True))
+        if len(taken) == 2:
+            return Response(status=200)
 
-            for answer in data["form_response"]["answers"]:
-                if answer["field"]["id"] == "LwvCDF97Z3oh":
-                    speaker.sex = answer["choice"]["label"][0]
+        speaker.is_primary = True not in taken
+        speaker.project = project
+        speaker.save()
 
-                elif answer["field"]["id"] == "PtsHxrWJV6UL":
-                    speaker.dateOfBirth = answer["date"]
+        return Response(status=200)
 
-                elif answer["field"]["id"] == "R3boiK7GwVaq":
-                    speaker.accent = answer["choice"]["label"]
-
-                elif answer["field"]["id"] == "ntwEuuLyrVpH":
-                    client = Calendly(settings.env("CALENDLY_TOKEN"))
-                    invitee = client.get_resource(answer["url"])
-                    event = client.get_resource(invitee["resource"]["event"])
-
-                    speaker.name = " ".join(invitee["resource"]["name"].split())
-                    speaker.email = invitee["resource"]["email"]
-
-                    project.session = DateTimeTZRange(
-                        event["resource"]["start_time"],
-                        event["resource"]["end_time"],
-                    )
-
-        if speaker and project.session:
-            speaker.save()
-            project.speaker = speaker
-            project.script = (
-                Script.objects.filter(
-                    project__isnull=True, language=calendly_form.language
-                )
-                .exclude(recprompts__recording__gt="")
-                .first()
-            )
-            project.save()
-
-        return Response({}, status=200)
+        # Old code for single participants
+        # project.script = (
+        #     Script.objects.filter(
+        #         project__isnull=True, language=calendly_form.language
+        #     )
+        #     .exclude(Q(recprompts__recording__gt="") | Q(recprompts__deleted=True))
+        #     .first()
+        # )
+        # project.save()
 
 
 class CalendlyWebhookView(generics.CreateAPIView):
