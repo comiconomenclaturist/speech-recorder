@@ -74,7 +74,8 @@ class Speaker(models.Model):
             return False
 
     def get_absolute_url(self):
-        return f"/api/speakers/{self.pk}/"
+        if self.project:
+            return f"/api/speakers/{self.project.pk}/"
 
     def __str__(self):
         return self.name

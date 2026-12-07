@@ -154,7 +154,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
 
         with ZipFile(buffer, "w") as zf:
             zf.writestr(f"{project.name}_project.prj", project_xml.content)
-            zf.writestr(f"{project.speaker.pk}_speakers.xml", speaker_xml.content)
+            zf.writestr(f"{project.pk}_speakers.xml", speaker_xml.content)
             zf.writestr(f"{project.script.pk}_script.xml", script_xml.content)
             zf.write(dtd_file, arcname="SpeechRecPrompts_4.dtd")
 

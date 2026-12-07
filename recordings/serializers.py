@@ -86,7 +86,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         }
 
     def get_Speakers(self, instance):
-        return {"speakersUrl": f"{instance.speaker.pk}_speakers.xml"}
+        return {"speakersUrl": f"{instance.pk}_speakers.xml"}
 
     class Meta:
         model = Project
@@ -112,7 +112,7 @@ class SpeakerSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Speaker
-        exclude = ("email",)
+        exclude = ("email", "project", "is_primary")
 
 
 class RecPromptSerializer(serializers.ModelSerializer):

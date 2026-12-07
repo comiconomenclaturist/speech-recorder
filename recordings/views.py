@@ -42,10 +42,16 @@ class ProjectsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         raise Http404
 
 
-class SpeakersViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = Speaker.objects.all()
+class SpeakersViewSet(viewsets.GenericViewSet):
+    queryset = Project.objects.prefetch_related("speakers")
     serializer_class = SpeakerSerializer
     renderer_classes = (SpeakerXMLRenderer,)
+
+    def retrieve(self, request, *args, **kwargs):
+        project = self.get_object()
+        speakers = project.speakers.order_by("-is_primary", "pk")
+        serializer = self.get_serializer(speakers, many=True)
+        return Response(serializer.data)
 
 
 class ScriptsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
