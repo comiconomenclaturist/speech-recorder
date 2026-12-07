@@ -159,9 +159,17 @@ class CalendlyWebhookView(generics.CreateAPIView):
 
             elif event == "invitee.canceled":
                 if not project.script or not project.script.used:
-                    print(payload)
-                    # project.speaker.delete()
-                    # project.delete()
+                    project = Project.objects.get(
+                        session__lower=payload["scheduled_event"]["start_time"]
+                    )
+                    project.speakers.filter(
+                        name=payload["name"], email=payload["email"]
+                    ).delete()
+                    if not project.speakers.exists():
+                        if project.script:
+                            project.script = None
+                            project.save()
+                        project.delete()
 
             elif event == "invitee_no_show.created":
                 if project.script:
