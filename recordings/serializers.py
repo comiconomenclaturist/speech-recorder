@@ -74,7 +74,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         }
 
     def get_PromptConfiguration(self, instance):
-        promptsUrl = f"{instance.script.pk}_script.xml" if instance.script else 0
+        promptsUrl = f"{getattr(instance.script, 'pk', 0)}_script.xml"
 
         return {
             "promptsUrl": promptsUrl,
