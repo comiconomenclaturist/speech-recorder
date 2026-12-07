@@ -140,6 +140,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
 
     def download(self, *args, **kwargs):
         project = Project.objects.get(pk=kwargs.get("pk"))
+        script_pk = project.script.pk if project.script else 0
 
         project_view = ProjectsViewSet.as_view({"get": "retrieve"})
         speaker_view = SpeakersViewSet.as_view({"get": "retrieve"})
@@ -147,7 +148,7 @@ class ProjectAdmin(ProjectPermissionMixin, admin.ModelAdmin):
 
         project_xml = project_view(*args, **kwargs).render()
         speaker_xml = speaker_view(*args, **{"pk": project.pk}).render()
-        script_xml = script_view(*args, **{"pk": project.script.pk}).render()
+        script_xml = script_view(*args, **{"pk": script_pk}).render()
         dtd_file = os.path.join(settings.STATIC_ROOT, "SpeechRecPrompts_4.dtd")
 
         buffer = io.BytesIO()
