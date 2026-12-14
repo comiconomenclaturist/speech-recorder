@@ -80,6 +80,7 @@ class Speaker(models.Model):
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
         self.name = " ".join(self.name.split())
+        self.code = "Studio 1" if self.is_primary else self.code = "Studio 2"
         super().save(*args, **kwargs)
 
     def __str__(self):
