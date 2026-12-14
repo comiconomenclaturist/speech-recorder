@@ -148,17 +148,20 @@ class RecordingSerializer(serializers.ModelSerializer):
         return value
 
 
-def placeholder_script_data():
+def placeholder_script_data(count=10):
     return {
         "script": {
             "attrs": {"id": "0"},
             "recordingscript": {
                 "section": {
-                    "attrs": {"name": "placeholder"},
-                    "recording": {
-                        "attrs": {"itemcode": "item0000"},
-                        "recprompt": {"mediaitem": None},
-                    },
+                    "attrs": {"name": "placeholder", "speakerdisplay": "false"},
+                    "section": [
+                        {
+                            "attrs": {"itemcode": f"item{i:04d}"},
+                            "recprompt": {"mediaitem": None},
+                        }
+                        for i in range(count)
+                    ],
                 }
             },
         }
