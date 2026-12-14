@@ -384,7 +384,7 @@ class ChannelInline(admin.TabularInline):
 
 @admin.register(Format)
 class FormatAdmin(admin.ModelAdmin):
-    list_display = ("sampleRate", "sampleSizeInBits", "number_of_channels")
+    list_display = ("sampleRate", "sampleSizeInBits", "number_of_channels", "mics")
     inlines = (ChannelInline,)
 
     def number_of_channels(self, obj):
